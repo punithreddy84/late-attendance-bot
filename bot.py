@@ -1,3 +1,7 @@
+import os
+from datetime import datetime
+from openpyxl import load_workbook, Workbook
+
 from telegram import Update
 from telegram.ext import (
     ApplicationBuilder,
@@ -8,14 +12,11 @@ from telegram.ext import (
     filters,
 )
 
-from openpyxl import load_workbook, Workbook
-from datetime import datetime
-import os
+# ==========================
+# SETTINGS
+# ==========================
 
-# ==========================
-# CHANGE THIS
-# ==========================
-BOT_TOKEN = "";
+BOT_TOKEN = os.environ["BOT_TOKEN"]
 
 MASTER_FILE = "Roll_No_and_Name.xlsx"
 ATTENDANCE_FILE = "Attendance.xlsx"
@@ -31,11 +32,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def save_attendance(update: Update, context: ContextTypes.DEFAULT_TYPE):
     roll = update.message.text.strip().upper()
 
+    # Check student database
     if not os.path.exists(MASTER_FILE):
-        await update.message.reply_text("❌ Student database not found.")
+        await update.message.reply_text("❌ Roll_No_and_Name.xlsx not found.")
         return ConversationHandler.END
 
-    # Open student database
     wb = load_workbook(MASTER_FILE)
     ws = wb["Students"]
 
@@ -50,7 +51,7 @@ async def save_attendance(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("❌ Roll Number not found.")
         return ConversationHandler.END
 
-    # Open/Create attendance file
+    # Attendance file
     if os.path.exists(ATTENDANCE_FILE):
         awb = load_workbook(ATTENDANCE_FILE)
         aws = awb.active
@@ -77,11 +78,13 @@ async def save_attendance(update: Update, context: ContextTypes.DEFAULT_TYPE):
     awb.save(ATTENDANCE_FILE)
 
     await update.message.reply_text(
-        f"✅ Attendance Recorded Successfully\n\n"
-        f"👤 Name : {student_name}\n"
-        f"🆔 Roll No : {roll}\n"
-        f"📅 Date : {now.strftime('%d-%m-%Y')}\n"
-        f"⏰ Time : {now.strftime('%H:%M:%S')}"
+        f"""✅ Attendance Recorded Successfully
+
+👤 Name: {student_name}
+🆔 Roll Number: {roll}
+📅 Date: {now.strftime('%d-%m-%Y')}
+⏰ Time: {now.strftime('%H:%M:%S')}
+"""
     )
 
     return ConversationHandler.END
@@ -99,15 +102,21 @@ def main():
         entry_points=[CommandHandler("start", start)],
         states={
             ROLL: [
-                MessageHandler(filters.TEXT & ~filters.COMMAND, save_attendance)
+                MessageHandler(
+                    filters.TEXT & ~filters.COMMAND,
+                    save_attendance
+                )
             ]
         },
-        fallbacks=[CommandHandler("cancel", cancel)],
+        fallbacks=[
+            CommandHandler("cancel", cancel)
+        ],
     )
 
     app.add_handler(conv_handler)
 
-    print("🤖 Bot is running...")
+    print("🤖 Bot Started Successfully...")
+
     app.run_polling()
 
 
